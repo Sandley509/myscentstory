@@ -1,5 +1,6 @@
 import { recordExpiredCheckout } from '@/lib/commerce/abandoned';
 import { sendOrderConfirmation } from '@/lib/commerce/notifications';
+import { notifyStaffOfOrder } from '@/lib/push';
 import { createOrderFromSession, markSessionPaid, syncRefund } from '@/lib/commerce/orders';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getStripe } from '@/lib/stripe';
@@ -25,7 +26,11 @@ export const dynamic = 'force-dynamic';
 async function confirm(sessionId: string) {
   try {
     const { data } = await createServiceClient().from('orders').select('id').eq('stripe_checkout_session_id', sessionId).maybeSingle();
-    if (data) await sendOrderConfirmation(data.id);
+    if (!data) return;
+    await sendOrderConfirmation(data.id);
+    // Buzzes the staff phones. Separate from the email on purpose: a failed
+    // alert must never hold up the customer's confirmation.
+    await notifyStaffOfOrder(data.id).catch((e) => console.error('[stripe] staff alert failed:', e));
   } catch (e) {
     console.error('[stripe] confirmation email failed:', e);
   }

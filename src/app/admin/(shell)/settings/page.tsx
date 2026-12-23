@@ -27,6 +27,11 @@ export default async function SettingsPage() {
     },
     { label: 'Public site URL', ok: Boolean(process.env.NEXT_PUBLIC_SITE_URL), hint: 'Set NEXT_PUBLIC_SITE_URL to your live domain.' },
     {
+      label: 'Order alerts on your phone',
+      ok: Boolean(process.env.VAPID_PRIVATE_KEY && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY),
+      hint: 'Set VAPID_PRIVATE_KEY and NEXT_PUBLIC_VAPID_PUBLIC_KEY to get a notification when an order comes in.'
+    },
+    {
       label: 'Order emails (Resend)',
       ok: Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM),
       hint: 'Set RESEND_API_KEY and EMAIL_FROM so customers get order confirmations and shipping updates.'
@@ -35,6 +40,7 @@ export default async function SettingsPage() {
 
   return (
     <SettingsForm
+      vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ''}
       isOwner={staff.role === 'owner'}
       currentUserId={user.id}
       staff={(team ?? []) as { user_id: string; email: string; name: string | null; role: 'owner' | 'staff' }[]}

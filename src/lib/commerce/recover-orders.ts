@@ -2,6 +2,7 @@ import 'server-only';
 
 import { createOrderFromSession } from '@/lib/commerce/orders';
 import { sendOrderConfirmation } from '@/lib/commerce/notifications';
+import { notifyStaffOfOrder } from '@/lib/push';
 import { getStripe } from '@/lib/stripe';
 import { createServiceClient } from '@/lib/supabase/server';
 import type Stripe from 'stripe';
@@ -36,6 +37,7 @@ export async function ensureOrderForSession(sessionId: string): Promise<{ id: st
   if (!id) return null;
   // Sends once: the first caller claims it with confirmation_email_sent_at.
   await sendOrderConfirmation(id).catch((e) => console.error('[recover] email failed:', e));
+  await notifyStaffOfOrder(id).catch((e) => console.error('[recover] staff alert failed:', e));
   return { id, created: true };
 }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { PushToggle } from '@/components/admin/push-toggle';
 import { Modal, SaveBar, Toast } from '@/components/admin/overlays';
 import { Badge, Banner, Button, Card, CardSection, Checkbox, Field, Page, Select, TextInput } from '@/components/admin/ui';
 import { addStaff, removeStaff, saveSettings, type SettingsInput } from '@/lib/admin/actions/settings';
@@ -24,12 +25,14 @@ export function SettingsForm({
   initial,
   staff,
   isOwner,
+  vapidPublicKey,
   currentUserId,
   health
 }: {
   initial: SettingsInput;
   staff: Staff[];
   isOwner: boolean;
+  vapidPublicKey: string;
   currentUserId: string;
   health: { label: string; ok: boolean; hint: string }[];
 }) {
@@ -176,11 +179,23 @@ export function SettingsForm({
         </Card>
       </Section>
 
-      <Section title="Users and permissions" description="People who can log in to this admin.">
+      <Section
+        title="Order alerts"
+        description="Be told the moment someone buys, without watching the dashboard."
+      >
+        <Card title="Notifications on this device">
+          <PushToggle publicKey={vapidPublicKey} />
+        </Card>
+      </Section>
+
+      <Section
+        title="Users and permissions"
+        description="People who can log in to this admin. Managers can do everything here except add, change or remove team members."
+      >
         <Card
           flush
-          title="Staff"
-          actions={isOwner && <Button size="slim" onClick={() => setAddOpen(true)}>Add staff</Button>}
+          title="Team"
+          actions={isOwner && <Button size="slim" onClick={() => setAddOpen(true)}>Add team member</Button>}
         >
           <div className="mt-3">
             {staff.map((m) => (
@@ -190,7 +205,7 @@ export function SettingsForm({
                   <div className="text-admin-subdued">{m.email}</div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge tone={m.role === 'owner' ? 'info' : 'default'}>{m.role === 'owner' ? 'Store owner' : 'Staff'}</Badge>
+                  <Badge tone={m.role === 'owner' ? 'info' : 'default'}>{m.role === 'owner' ? 'Owner' : 'Manager'}</Badge>
                   {isOwner && m.user_id !== currentUserId && (
                     <Button
                       size="slim"
@@ -232,7 +247,7 @@ export function SettingsForm({
 
       <Modal
         open={addOpen}
-        title="Add staff"
+        title="Add team member"
         onClose={() => setAddOpen(false)}
         primaryAction={
           <Button
@@ -250,7 +265,7 @@ export function SettingsForm({
               })
             }
           >
-            Add staff
+            Add team member
           </Button>
         }
       >
@@ -266,8 +281,8 @@ export function SettingsForm({
           </Field>
           <Field label="Role">
             <Select value={newStaff.role} onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value as 'owner' | 'staff' })}>
-              <option value="staff">Staff — full store access</option>
-              <option value="owner">Owner — can also manage staff</option>
+              <option value="staff">Manager — everything except managing the team</option>
+              <option value="owner">Owner — can also add and remove team members</option>
             </Select>
           </Field>
         </div>

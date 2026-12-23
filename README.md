@@ -74,7 +74,9 @@ account already confirmed and makes it the store **owner**. Then sign in at
 `https://YOUR-DOMAIN/admin/login` (locally: `http://localhost:3000/admin/login`).
 
 - Forgot the password? Run `npm run create-admin` again with the same email: it sets the new password.
-- Staff accounts: add them in /admin → Settings → Users, or `npm run create-admin -- --role staff`.
+- Team accounts: add them in /admin → Settings → Team, or `npm run create-admin -- --role staff`.
+  A **manager** can do everything in the admin except add, change or remove team members; only an
+  **owner** can do that.
 - Without the script: Supabase → Authentication → Users → Add user (tick *Auto Confirm*), then in the
   SQL editor:
   ```sql
@@ -187,6 +189,41 @@ trigger on them without any extra code.
 
 Use GTM **or** `NEXT_PUBLIC_GA_ID`, not both: GA4 configured in both places counts every
 page view twice.
+
+## Order alerts on your phone
+
+A new order buzzes your phone like an app notification. No SMS provider, no phone number, no monthly
+fee — it rides the browser's own push service.
+
+**Set it up once:**
+
+1. Generate your key pair (any machine, once):
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+2. Put the pair in your environment (`.env.local` locally; on Vercel, Settings → Environment
+   Variables → *Production*). The public key goes in **twice**, under both names:
+   ```ini
+   VAPID_PUBLIC_KEY="BM…"
+   VAPID_PRIVATE_KEY="…"              # mark this one "Sensitive" on Vercel
+   NEXT_PUBLIC_VAPID_PUBLIC_KEY="BM…" # same value as VAPID_PUBLIC_KEY
+   ```
+3. Run `supabase/migrations/0006_order_push_alerts.sql` in the Supabase SQL editor.
+4. Redeploy, then on each phone: open `/admin/settings` → **Order alerts** → *Turn on alerts* and
+   accept the browser prompt. **Send a test** confirms it.
+
+**On an iPhone or iPad** Apple only allows notifications for installed sites, so first open the admin
+in Safari, tap *Share → Add to Home Screen*, then turn alerts on from that home-screen icon. The
+settings page says so when it detects an iPhone.
+
+Each phone or computer you switch on is its own device, and Settings shows how many are connected.
+Alerts are sent the moment Stripe confirms payment — and also by the "Check Stripe for missing orders"
+button, so an order recovered later still reaches you. Each order alerts once: the first delivery
+stamps `orders.staff_notified_at`, so a replayed Stripe webhook can't buzz you twice. Tapping an alert
+opens that order in the admin, reusing an admin tab if one is already open.
+
+If a phone is wiped, reinstalled, or its notification permission is revoked, the push service reports
+the device as gone and it is removed automatically — nothing to clean up.
 
 ## Analytics and live view
 
@@ -325,6 +362,9 @@ which stores the file in the `customer-uploads` bucket and returns its public UR
   **service-role key** (server-only, never `NEXT_PUBLIC_`).
 - Admin pages and actions run as the signed-in staff user, and RLS re-checks `is_staff()` on every
   query — so a leaked page URL isn't enough to read or change anything.
+- Team management is owner-only, enforced on the server (`addStaff` / `removeStaff` reject a manager)
+  and again by RLS — hiding the buttons is not what protects it.
+- Push devices are per-user rows: RLS lets a staff member see and delete only their own.
 - `middleware.ts` protects `/admin` and refreshes the session cookie.
 - Product descriptions written in the admin are sanitised before being stored.
 
