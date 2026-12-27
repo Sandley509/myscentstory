@@ -245,6 +245,11 @@ It is enforced on the server, not just hidden in the UI: every admin page and ev
 re-checks that this session cleared the second step, so a session that stopped at the password can't
 reach the dashboard, the orders, or any server action — even by URL.
 
+Backup codes ride on Supabase's `auth.mfa.recoveryCodes` API, which ships behind an opt-in flag
+(`auth: { experimental: { recoveryCodes: true } }` in `src/lib/supabase/client.ts`). Supabase marks it
+experimental, so a future release could change it. If it ever stops working, two-step verification
+itself is unaffected — only the backup codes — and the escape hatch below still gets you in.
+
 **If you lose the phone and the backup codes**, run this on your own computer, where `.env.local`
 holds the service-role key:
 

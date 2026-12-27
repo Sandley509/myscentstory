@@ -136,20 +136,37 @@ export function TwoStep() {
       const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code.trim() });
       if (error) throw error;
 
-      // Now that the factor is live, hand over one-time codes for a lost phone.
-      const { data: codes, error: codeError } = await supabase.auth.mfa.recoveryCodes.generate();
-      if (codeError) {
-        // The important half worked; say so rather than implying failure.
-        setRecovery(null);
-        setStage('on');
-        setError('Two-step is on, but the backup codes could not be created. Use "Replace backup codes" to try again.');
-        return;
+      // Past this line two-step IS on, whatever happens next. The backup codes
+      // are a separate, experimental API that can throw as well as return an
+      // error, so it gets its own guard — a failure here must never be reported
+      // as a bad code, and must never leave the user on the setup screen
+      // believing nothing happened.
+      let codes: string[] | null = null;
+      let codesProblem: string | null = null;
+      try {
+        const { data, error: codeError } = await supabase.auth.mfa.recoveryCodes.generate();
+        if (codeError) codesProblem = codeError.message;
+        else codes = data.codes ?? [];
+      } catch (codeError) {
+        codesProblem = codeError instanceof Error ? codeError.message : 'Backup codes are unavailable.';
       }
-      setRecovery(codes.codes ?? []);
+
       setSecret(null);
       setQr(null);
       setUri(null);
-      setStage('codes');
+
+      if (codes) {
+        setRecovery(codes);
+        setStage('codes');
+        return;
+      }
+
+      // The important half worked. Say so plainly, and say what is missing.
+      setRecovery(null);
+      setStage('on');
+      setError(
+        `Two-step verification is now ON — your next login will ask for a code. Backup codes could not be created (${codesProblem}). Without them, a lost phone means recovering with: npm run disable-2fa`
+      );
     } catch (err) {
       setError(
         err instanceof Error && /invalid|expired/i.test(err.message)
@@ -167,10 +184,12 @@ export function TwoStep() {
     setBusy(true);
     setError(null);
     try {
+      // Same guard as above: this API can throw outright, not just return an error.
       const { data, error } = await supabase.auth.mfa.recoveryCodes.regenerate();
       if (error) throw error;
       setRecovery(data.codes ?? []);
       setStage('codes');
+      return;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not create new codes.');
     } finally {
