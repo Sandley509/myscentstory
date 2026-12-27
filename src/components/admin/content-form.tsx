@@ -374,6 +374,17 @@ export function ContentForm({
         </Card>
       </Section>
 
+      <Section title="Seasonal" description="Holiday decoration for the storefront. Remember to switch it off in January.">
+        <Card>
+          <Checkbox
+            label="Falling snow over the storefront"
+            helpText="Drawn on a canvas, so it costs almost nothing. It never blocks clicks, pauses while the tab is in the background, and is skipped entirely for visitors whose device asks for reduced motion."
+            checked={c.seasonal.snow}
+            onChange={(e) => set('seasonal', 'snow', e.target.checked)}
+          />
+        </Card>
+      </Section>
+
       <Section title="Main banner" description="The large banner at the top of the home page. Its heading is the page’s main title for Google.">
         <Card>
           <div className="flex flex-col gap-4">

@@ -161,6 +161,70 @@ function reshapeVariant(v: VariantRow, p: ProductWithRelations, currency: string
   };
 }
 
+/** The bottle size, when the variants give one ("50ml", "3.4 oz"). */
+function variantSize(variants: { title: string }[]): string | null {
+  if (variants.length !== 1) return null; // several sizes: naming one would mislead
+  const m = variants[0]?.title?.match(/\b\d+(\.\d+)?\s?(ml|mL|ML|oz)\b/);
+  return m ? m[0].replace(/\s+/, '').toLowerCase() : null;
+}
+
+/** Ends on a sentence if it can, otherwise a word — never mid-word. */
+function trimTo(text: string, max: number): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const sentence = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+  if (sentence > max * 0.5) return cut.slice(0, sentence + 1);
+  const word = cut.lastIndexOf(' ');
+  return `${cut.slice(0, word > 0 ? word : max).replace(/[,;:]$/, '')}…`;
+}
+
+/**
+ * Search-result title for a product with no hand-written one.
+ *
+ * Built only from fields already in the database — brand, title, bottle size —
+ * so it states nothing that isn't true of the product. The layout appends
+ * "| <store name>", so this stays short enough to survive that.
+ */
+export function defaultProductSeoTitle(title: string, vendor: string | null, variants: { title: string }[]): string {
+  const brand = vendor?.trim();
+  // Most titles already lead with the house; don't say it twice.
+  const withBrand = brand && !title.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${title}` : title;
+  const size = variantSize(variants);
+  const full = size && !/\d+\s?(ml|oz)/i.test(withBrand) ? `${withBrand} ${size}` : withBrand;
+  return trimTo(full, 65);
+}
+
+/**
+ * Search-result description for a product with no hand-written one.
+ *
+ * The old behaviour sliced the description at 160 characters, which routinely
+ * cut mid-word and read as broken in the result. This leads with the concrete
+ * facts a shopper scans for, then as much real description as fits, ending on a
+ * sentence. No claims are invented: every part comes from the product record.
+ */
+export function defaultProductSeoDescription(
+  title: string,
+  vendor: string | null,
+  concentration: string | null,
+  variants: { title: string }[],
+  description: string
+): string {
+  const facts: string[] = [];
+  const brand = vendor?.trim();
+  facts.push(brand && !title.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${title}` : title);
+  if (concentration?.trim() && !title.toLowerCase().includes(concentration.trim().toLowerCase())) {
+    facts.push(concentration.trim());
+  }
+  const size = variantSize(variants);
+  if (size && !/\d+\s?(ml|oz)/i.test(title)) facts.push(size);
+
+  const lead = `${facts.join(', ')}.`;
+  const body = description.replace(/\s+/g, ' ').trim();
+  if (!body) return trimTo(lead, 158);
+  return trimTo(`${lead} ${body}`, 158);
+}
+
 function reshapeProduct(
   p: ProductWithRelations | null | undefined,
   currency: string,
@@ -189,8 +253,8 @@ function reshapeProduct(
     featuredImage: images[0] ?? PLACEHOLDER_IMAGE,
     images,
     seo: {
-      title: p.seo_title || p.title,
-      description: p.seo_description || description.slice(0, 160)
+      title: p.seo_title || defaultProductSeoTitle(p.title, p.vendor, variants),
+      description: p.seo_description || defaultProductSeoDescription(p.title, p.vendor, p.concentration ?? null, variants, description)
     },
     tags: p.tags ?? [],
     vendor: p.vendor ?? null,

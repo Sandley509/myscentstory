@@ -56,6 +56,11 @@ export type SiteContent = {
   };
   social: { instagram: string; facebook: string; tiktok: string };
   seo: { homeTitle: string; homeDescription: string };
+  /** Seasonal decoration. Off by default; turn it on for the holidays. */
+  seasonal: {
+    /** Falling snow over the storefront. Never shown to visitors who ask for reduced motion. */
+    snow: boolean;
+  };
 };
 
 export type NavLinkContent = {
@@ -83,6 +88,7 @@ export const MAX_CATEGORY_TILES = 4;
 export const DEFAULT_CONTENT: SiteContent = {
   nav: { items: [] },
   announcement: { enabled: true, text: '', link: '' },
+  seasonal: { snow: false },
   hero: {
     eyebrow: SITE.tagline,
     title: 'Find your signature scent',
@@ -165,6 +171,7 @@ export function normalizeContent(raw: unknown): SiteContent {
       text: text(r.announcement?.text, d.announcement.text, 120),
       link: cleanLink(r.announcement?.link)
     },
+    seasonal: { snow: bool(r.seasonal?.snow, d.seasonal.snow) },
     hero: {
       eyebrow: text(r.hero?.eyebrow, d.hero.eyebrow, 60),
       title: text(r.hero?.title, d.hero.title, 80) || d.hero.title,

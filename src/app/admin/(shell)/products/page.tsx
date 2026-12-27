@@ -66,7 +66,13 @@ export default async function ProductsPage({ searchParams }: Props) {
   return (
     <Page
       title="Products"
-      secondaryActions={<ButtonLink href="/admin/products/import">Import</ButtonLink>}
+      secondaryActions={
+        <>
+          {/* Plain link, not a client fetch: the browser handles the download. */}
+          <ButtonLink href="/admin/products/export">Export CSV</ButtonLink>
+          <ButtonLink href="/admin/products/import">Import</ButtonLink>
+        </>
+      }
       primaryAction={<ButtonLink href="/admin/products/new" variant="primary">Add product</ButtonLink>}
     >
       <Card flush>

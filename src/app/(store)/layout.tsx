@@ -4,6 +4,7 @@ import { CurrencyProvider } from '@/components/store/currency';
 import { Footer } from '@/components/store/footer';
 import { Header } from '@/components/store/header';
 import { JsonLd } from '@/components/store/json-ld';
+import { Snow } from '@/components/store/snow';
 import { VisitTracker } from '@/components/store/visit-tracker';
 import { WelcomeOffer } from '@/components/store/welcome-offer';
 import { getCollections, getSiteContent, getStoreSettings } from '@/lib/commerce';
@@ -42,6 +43,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
           </main>
           <Footer settings={settings} collections={collections} social={content.social} />
         </div>
+        {content.seasonal.snow && <Snow />}
         <WelcomeOffer offer={content.welcome} />
         <Analytics />
         <VisitTracker />

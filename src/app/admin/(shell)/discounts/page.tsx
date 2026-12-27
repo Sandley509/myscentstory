@@ -1,6 +1,8 @@
+import { BulkSalePanel } from '@/components/admin/bulk-sale';
 import { DiscountsIcon } from '@/components/admin/icons';
 import { RowLink } from '@/components/admin/row-link';
 import { Badge, ButtonLink, Card, EmptyState, Page } from '@/components/admin/ui';
+import { getBulkSale } from '@/lib/admin/actions/sale';
 import { requireStaffPage } from '@/lib/admin/auth';
 import { formatMoney } from '@/lib/admin/format';
 import type { DiscountRow } from '@/lib/commerce/db';
@@ -19,9 +21,11 @@ function status(d: DiscountRow) {
 
 export default async function DiscountsPage() {
   const { supabase } = await requireStaffPage();
-  const [{ data }, { data: settings }] = await Promise.all([
+  const [{ data }, { data: settings }, sale] = await Promise.all([
     supabase.from('discounts').select('*').order('created_at', { ascending: false }),
-    supabase.from('store_settings').select('currency').eq('id', 1).maybeSingle()
+    supabase.from('store_settings').select('currency').eq('id', 1).maybeSingle(),
+    // Null until migration 0007 is run, so the panel still renders.
+    getBulkSale().catch(() => null)
   ]);
   const rows = (data ?? []) as DiscountRow[];
   const currency = settings?.currency ?? 'CAD';
@@ -36,6 +40,7 @@ export default async function DiscountsPage() {
 
   return (
     <Page title="Discounts" primaryAction={action}>
+      <BulkSalePanel sale={sale} />
       <Card flush>
         {!rows.length ? (
           <EmptyState icon={<DiscountsIcon width={48} height={48} />} heading="Manage discounts and promotions" action={action}>
