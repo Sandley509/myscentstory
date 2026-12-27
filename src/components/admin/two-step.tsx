@@ -7,6 +7,24 @@ import { useCallback, useEffect, useState } from 'react';
 type Stage = 'loading' | 'off' | 'scanning' | 'codes' | 'on' | 'unavailable';
 
 /**
+ * What the authenticator app shows above the code. Your store's name, not the
+ * machine you happened to set it up from.
+ */
+function issuerName(): string {
+  const name = process.env.NEXT_PUBLIC_STORE_NAME?.trim();
+  if (name) return name;
+  const site = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (site) {
+    try {
+      return new URL(site).hostname;
+    } catch {
+      /* fall through */
+    }
+  }
+  return typeof window === 'undefined' ? 'Store admin' : window.location.host;
+}
+
+/**
  * Supabase hands back the QR as a raw SVG sized in grid units (often 29×29)
  * and sometimes without a viewBox. Dropped into an <img> at 180px that paints
  * a tiny code in the corner — or nothing at all. So: strip the XML prologue,
@@ -89,7 +107,10 @@ export function TwoStep() {
 
       const { data, error } = await supabase.auth.mfa.enroll({
         factorType: 'totp',
-        friendlyName: 'Authenticator app'
+        friendlyName: 'Authenticator app',
+        // Without this, Supabase labels the entry with whatever host you
+        // enrolled from — "localhost:3000" when set up against the dev server.
+        issuer: issuerName()
       });
       if (error) throw error;
       setFactorId(data.id);
