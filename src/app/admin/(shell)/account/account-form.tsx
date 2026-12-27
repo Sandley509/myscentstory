@@ -2,6 +2,7 @@
 
 import { Toast } from '@/components/admin/overlays';
 import { Banner, Button, Card, Field, Page, TextInput } from '@/components/admin/ui';
+import { TwoStep } from '@/components/admin/two-step';
 import { updateAccount } from '@/lib/admin/actions/settings';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
@@ -38,6 +39,9 @@ export function AccountForm({ email, name: initialName }: { email: string; name:
               <TextInput type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             </Field>
           </div>
+        </Card>
+        <Card title="Two-step verification">
+          <TwoStep />
         </Card>
         <div className="flex justify-end">
           <Button

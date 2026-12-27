@@ -1,7 +1,9 @@
 import 'server-only';
 
 import { createServiceClient } from '@/lib/supabase/server';
-import webpush, { type PushSubscription, WebPushError } from 'web-push';
+// web-push is CommonJS and exposes no ESM default export, so these must be
+// named imports — a default import builds fine but is undefined at runtime.
+import { sendNotification, setVapidDetails, type PushSubscription, WebPushError } from 'web-push';
 
 /**
  * Browser push notifications for staff — a new order buzzes your phone like
@@ -22,7 +24,7 @@ function configure() {
   if (ready) return;
   // mailto: so a push service can reach you if your messages start failing.
   const contact = process.env.EMAIL_FROM?.match(/<(.+)>/)?.[1] ?? process.env.EMAIL_FROM ?? 'support@myscentstory.net';
-  webpush.setVapidDetails(`mailto:${contact.trim()}`, PUBLIC_KEY, PRIVATE_KEY);
+  setVapidDetails(`mailto:${contact.trim()}`, PUBLIC_KEY, PRIVATE_KEY);
   ready = true;
 }
 
@@ -66,7 +68,7 @@ export async function sendPush(payload: PushPayload, { userId }: { userId?: stri
     subs.map(async (s) => {
       const subscription: PushSubscription = { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } };
       try {
-        await webpush.sendNotification(subscription, body, { TTL: 60 * 60 * 12, urgency: 'high' });
+        await sendNotification(subscription, body, { TTL: 60 * 60 * 12, urgency: 'high' });
         sent += 1;
       } catch (e) {
         failed += 1;

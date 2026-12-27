@@ -225,6 +225,68 @@ opens that order in the admin, reusing an admin tab if one is already open.
 If a phone is wiped, reinstalled, or its notification permission is revoked, the push service reports
 the device as gone and it is removed automatically — nothing to clean up.
 
+## Two-step verification (admin login)
+
+Your admin password alone is no longer enough, once you switch this on: logging in also asks for the
+six-digit code from an authenticator app. Turn it on at **/admin → Your account → Two-step
+verification**.
+
+1. Press *Turn on two-step verification* and scan the QR code with Google Authenticator, Authy, or
+   the authenticator built into your password manager. (Can't scan? The key is printed underneath to
+   type in by hand.)
+2. Enter the six digits to confirm. Until you do, nothing changes.
+3. **Save the backup codes it then shows you.** They appear once. Each one logs you in a single time
+   if your phone is lost or wiped.
+
+From then on, `/admin/login` asks for the password, then the code. "Lost your phone?" on that screen
+takes a backup code instead.
+
+It is enforced on the server, not just hidden in the UI: every admin page and every admin action
+re-checks that this session cleared the second step, so a session that stopped at the password can't
+reach the dashboard, the orders, or any server action — even by URL.
+
+**If you lose the phone and the backup codes**, run this on your own computer, where `.env.local`
+holds the service-role key:
+
+```bash
+npm run disable-2fa -- --email you@example.com
+```
+
+That strips the second step from the account so the password gets you in; turn it back on straight
+away. It only works for someone who already has your service-role key, which is also why that key
+must never be committed or shared.
+
+Other team members can switch it on for themselves the same way, from their own account page. It is
+per-person, not store-wide.
+
+## Demo orders (for testing the admin)
+
+An empty dashboard is hard to judge, so there's a script that drops believable orders into the store:
+
+```bash
+npm run seed-order                     # two CA$415 orders — one today, one two days ago
+npm run seed-order -- --total 250      # one CA$250 order, today
+npm run seed-order -- --total 250 --days-ago 5
+npm run seed-order -- --list           # what demo data exists right now
+npm run seed-order -- --remove         # delete it all again
+```
+
+They are placed by a made-up Montreal customer, **Camille Beauchamp**, and every order is tagged
+`demo` so you can tell them apart from real sales at a glance (and so `--remove` can find them).
+Line items are picked from your real catalogue at their real prices; whatever the chosen bottles
+overshoot the requested total by is recorded as a manual discount, so the order adds up exactly.
+
+Three things make them safe to leave lying around:
+
+- the customer's address is `@example.com`, a reserved domain that cannot receive mail, so
+  fulfilling a demo order can't email a real person;
+- each order is stamped as already emailed and already alerted, so no confirmation email and no
+  phone notification ever fires for it;
+- stock is **not** decremented, so demo orders don't eat real inventory.
+
+`--remove` deletes the orders, their line items, timeline and tracking rows, and the demo customer.
+Your real orders are never touched.
+
 ## Analytics and live view
 
 /admin → **Analytics** shows sessions, visitors, page views, conversion rate, sales, a conversion funnel

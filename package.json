@@ -9,7 +9,9 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "create-admin": "node scripts/create-admin.mjs"
+    "create-admin": "node scripts/create-admin.mjs",
+    "seed-order": "node scripts/seed-order.mjs",
+    "disable-2fa": "node scripts/disable-2fa.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jost": "^5.3.0",
